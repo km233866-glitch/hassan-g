@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My AI Studio</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #1a1a24;
+  --bg4: #22222f;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --text3: #6060788;
+  --accent: #7c6df8;
+  --accent2: #a594fa;
+  --accent-glow: rgba(124,109,248,0.15);
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #eab308;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* SIDEBAR */
+#sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+  background: var(--bg2); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s;
+}
+#sidebar-logo {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+#sidebar-logo .logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #a594fa);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+#sidebar-logo .logo-text { font-size: 17px; font-weight: 700; color: var(--text); }
+#sidebar-logo .logo-badge { font-size: 10px; color: var(--accent2); background: var(--accent-glow); padding: 2px 6px; border-radius: 20px; margin-left: 4px; }
+
+#sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+.nav-section-title { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; padding: 8px 10px 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; margin-bottom: 2px; transition: all 0.15s;
+  color: var(--text2); font-size: 14px; font-weight: 500;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent2); border: 1px solid rgba(124,109,248,0.2); }
+.nav-item .nav-icon { font-size: 18px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge { margin-left: auto; background: var(--accent); color: white; font-size: 10px; padding: 2px 7px; border-radius: 20px; }
+
+#sidebar-bottom { padding: 12px 10px; border-top: 1px solid var(--border); }
+
+/* MAIN */
+#main { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* TOPBAR */
+#topbar {
+  height: 60px; background: var(--bg2); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 12px; position: sticky; top: 0; z-index: 50;
+}
+#topbar .page-title { font-size: 16px; font-weight: 600; flex: 1; }
+.api-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.topbar-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; transition: all 0.15s; }
+.topbar-btn:hover { background: var(--bg4); border-color: var(--border2); }
+
+/* PAGES */
+.page { display: none; flex: 1; padding: 24px; }
+.page.active { display: block; }
+
+/* CHAT UI */
+#chat-container { display: flex; flex-direction: column; height: calc(100vh - 60px - 48px); }
+#chat-settings-bar { display: flex; align-items: center; gap: 10px; padding: 12px 0; flex-wrap: wrap; }
+.chat-setting-group { display: flex; align-items: center; gap: 6px; }
+.chat-setting-group label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+select, input[type=range], input[type=number] {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  padding: 5px 10px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer;
+}
+select:focus, input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+#messages {
+  flex: 1; overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 16px;
+  scrollbar-width: thin; scrollbar-color: var(--bg4) transparent;
+}
+.msg { display: flex; gap: 12px; max-width: 100%; }
+.msg.user { flex-direction: row-reverse; }
+.msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;
+}
+.msg.user .msg-avatar { background: linear-gradient(135deg, var(--accent), #a594fa); color: white; }
+.msg.ai .msg-avatar { background: var(--bg3); border: 1px solid var(--border); color: var(--accent2); }
+.msg-bubble {
+  max-width: 75%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word;
+}
+.msg.user .msg-bubble { background: var(--accent); color: white; border-bottom-right-radius: 4px; }
+.msg.ai .msg-bubble { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+.msg-time { font-size: 11px; color: var(--text2); margin-top: 4px; text-align: right; }
+.msg.ai .msg-time { text-align: left; }
+.msg-actions { display: flex; gap: 6px; margin-top: 6px; }
+.msg-action-btn { background: none; border: 1px solid var(--border); color: var(--text2); padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+.msg-action-btn:hover { color: var(--text); border-color: var(--border2); background: var(--bg3); }
+
+#input-area { padding-top: 12px; border-top: 1px solid var(--border); }
+#input-row { display: flex; gap: 10px; align-items: flex-end; }
+#chat-input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  padding: 12px 16px; border-radius: var(--radius); font-size: 14px; resize: none;
+  min-height: 48px; max-height: 160px; line-height: 1.5; font-family: inherit;
+  transition: border-color 0.15s;
+}
+#chat-input:focus { outline: none; border-color: var(--accent); }
+#chat-input::placeholder { color: var(--text2); }
+.send-btn {
+  background: var(--accent); color: white; border: none; width: 48px; height: 48px;
+  border-radius: var(--radius); cursor: pointer; font-size: 20px; display: flex;
+  align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0;
+}
+.send-btn:hover { background: var(--accent2); transform: scale(1.05); }
+.send-btn:disabled { background: var(--bg4); cursor: not-allowed; transform: none; }
+#input-tools { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.input-tool-btn { background: none; border: 1px solid var(--border); color: var(--text2); padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.input-tool-btn:hover { background: var(--bg3); color: var(--text); }
+.char-count { margin-left: auto; font-size: 11px; color: var(--text2); }
+
+/* CODE PAGE */
+.code-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: calc(100vh - 60px - 48px - 80px); }
+.code-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+.code-panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.code-panel-title { font-size: 13px; font-weight: 600; flex: 1; }
+#code-input {
+  flex: 1; background: #0d1117; color: #c9d1d9; border: none; padding: 16px;
+  font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; resize: none;
+  line-height: 1.6; tab-size: 2;
+}
+#code-input:focus { outline: none; }
+#code-output { flex: 1; padding: 16px; font-family: 'Consolas', monospace; font-size: 13px; overflow-y: auto; white-space: pre-wrap; line-height: 1.6; color: #c9d1d9; background: #0d1117; }
+.code-tools { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.code-lang-select { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 6px; font-size: 12px; }
+.btn { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-secondary { background: var(--bg3); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { background: var(--bg4); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* IMAGE PAGE */
+.image-gen-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+.image-controls { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 16px; height: fit-content; }
+.control-group { display: flex; flex-direction: column; gap: 6px; }
+.control-label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.control-label span { font-size: 11px; color: var(--accent2); margin-left: 4px; text-transform: none; letter-spacing: 0; }
+textarea.prompt-input {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px;
+  resize: vertical; min-height: 80px; font-family: inherit; line-height: 1.5;
+}
+textarea.prompt-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.style-chip {
+  padding: 6px 4px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 11px; text-align: center; cursor: pointer; transition: all 0.15s; color: var(--text2);
+}
+.style-chip:hover, .style-chip.selected { border-color: var(--accent); color: var(--accent2); background: var(--accent-glow); }
+.ratio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ratio-chip {
+  padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 12px; text-align: center; cursor: pointer; transition: all 0.15s; color: var(--text2);
+}
+.ratio-chip:hover, .ratio-chip.selected { border-color: var(--accent); color: var(--accent2); background: var(--accent-glow); }
+
+.image-output-area { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); min-height: 400px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; overflow-y: auto; padding: 20px; }
+.image-placeholder { text-align: center; color: var(--text2); }
+.image-placeholder .placeholder-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
+.generated-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; width: 100%; }
+.generated-image-card { position: relative; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); aspect-ratio: 1; background: var(--bg3); }
+.generated-image-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.image-card-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8)); padding: 8px; display: flex; gap: 4px; justify-content: flex-end; opacity: 0; transition: opacity 0.2s; }
+.generated-image-card:hover .image-card-overlay { opacity: 1; }
+.img-action-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 5px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; backdrop-filter: blur(4px); }
+
+/* SETTINGS */
+.settings-grid { display: grid; grid-template-columns: 220px 1fr; gap: 24px; max-width: 900px; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; }
+.settings-nav-item { padding: 9px 14px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; color: var(--text2); transition: all 0.15s; }
+.settings-nav-item:hover { background: var(--bg3); color: var(--text); }
+.settings-nav-item.active { background: var(--accent-glow); color: var(--accent2); }
+.settings-panel { display: none; }
+.settings-panel.active { display: block; }
+.settings-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; }
+.settings-card-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.settings-card-desc { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.settings-row:last-child { border-bottom: none; }
+.settings-row-label { font-size: 14px; font-weight: 500; }
+.settings-row-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: var(--bg4); border-radius: 24px; cursor: pointer; transition: 0.2s; border: 1px solid var(--border); }
+.toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: var(--text2); border-radius: 50%; transition: 0.2s; }
+.toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(20px); background: white; }
+.api-key-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: var(--radius-sm); font-family: monospace; font-size: 13px; margin-top: 8px; }
+.api-key-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.model-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+.model-card { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s; }
+.model-card:hover { border-color: var(--accent); background: var(--accent-glow); }
+.model-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+.model-name { font-size: 13px; font-weight: 600; }
+.model-desc { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.model-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-top: 6px; display: inline-block; }
+.model-badge.free { background: rgba(34,197,94,0.15); color: var(--green); }
+.model-badge.fast { background: rgba(124,109,248,0.15); color: var(--accent2); }
+
+/* HISTORY */
+.history-grid { display: grid; gap: 10px; }
+.history-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all 0.15s; display: flex; align-items: flex-start; gap: 14px; }
+.history-card:hover { border-color: var(--border2); background: var(--bg3); }
+.history-icon { font-size: 22px; flex-shrink: 0; width: 36px; height: 36px; border-radius: 9px; background: var(--bg3); display: flex; align-items: center; justify-content: center; }
+.history-info { flex: 1; min-width: 0; }
+.history-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-preview { font-size: 12px; color: var(--text2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-meta { font-size: 11px; color: var(--text2); margin-top: 6px; display: flex; gap: 10px; }
+.history-delete { background: none; border: none; color: var(--text2); font-size: 16px; cursor: pointer; padding: 4px; border-radius: 6px; }
+.history-delete:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+/* LOADING */
+.loading-dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+.loading-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: bounce 1.2s infinite; }
+.loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.loading-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* TOAST */
+#toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 20px; font-size: 14px; z-index: 999; display: none; align-items: center; gap: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+#toast.success { border-color: rgba(34,197,94,0.4); }
+#toast.error { border-color: rgba(239,68,68,0.4); }
+
+/* MOBILE */
+#mobile-toggle { display: none; background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; padding: 4px; }
+#sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 90; }
+
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); }
+  #main { margin-left: 0; }
+  #mobile-toggle { display: block; }
+  #sidebar-overlay.show { display: block; }
+  .code-layout { grid-template-columns: 1fr; }
+  .image-gen-layout { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+/* PAGE HEADER */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 22px; font-weight: 700; }
+.page-header p { font-size: 14px; color: var(--text2); margin-top: 4px; }
+.page-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* STATS ROW (dashboard) */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.stat-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+.stat-value { font-size: 26px; font-weight: 700; }
+.stat-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+/* QUICK ACTIONS */
+.quick-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.quick-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 16px; cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.quick-card:hover { border-color: var(--accent); background: var(--accent-glow); transform: translateY(-2px); }
+.quick-card .qc-icon { font-size: 28px; margin-bottom: 10px; }
+.quick-card .qc-title { font-size: 13px; font-weight: 600; }
+.quick-card .qc-desc { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* DIFF badge */
+.diff-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 8px; border-radius: 20px; }
+.diff-badge.up { background: rgba(34,197,94,0.15); color: var(--green); }
+.diff-badge.down { background: rgba(239,68,68,0.15); color: var(--red); }
+
+/* IMAGE LOADING SKELETON */
+.img-skeleton { width: 100%; aspect-ratio: 1; border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--bg3) 0%, var(--bg4) 50%, var(--bg3) 100%); background-size: 200%; animation: shimmer 1.5s infinite; }
+@keyframes shimmer { 0%{background-position:200%} 100%{background-position:-200%} }
+
+/* PROGRESS BAR */
+.gen-progress { height: 4px; background: var(--bg4); border-radius: 2px; margin-top: 12px; overflow: hidden; display: none; }
+.gen-progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; width: 0%; transition: width 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div id="sidebar-logo">
+    <div class="logo-icon">🤖</div>
+    <div>
+      <div class="logo-text">My AI Studio <span class="logo-badge">Beta</span></div>
+    </div>
+  </div>
+  <div id="sidebar-nav">
+    <div class="nav-section-title">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('chat')">
+      <span class="nav-icon">💬</span> Text Chat
+      <span class="nav-badge" id="chat-badge">AI</span>
+    </div>
+    <div class="nav-item" onclick="showPage('code')">
+      <span class="nav-icon">💻</span> Code Assistant
+    </div>
+    <div class="nav-item" onclick="showPage('image')">
+      <span class="nav-icon">🎨</span> Image Generator
+    </div>
+    <div class="nav-section-title" style="margin-top:8px">Tools</div>
+    <div class="nav-item" onclick="showPage('history')">
+      <span class="nav-icon">📂</span> History
+    </div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <span class="nav-icon">⚙️</span> Settings
+    </div>
+  </div>
+  <div id="sidebar-bottom">
+    <div class="nav-item" id="api-nav-status">
+      <span class="nav-icon">🔑</span>
+      <div>
+        <div style="font-size:12px;color:var(--text)">API Status</div>
+        <div style="font-size:11px;color:var(--text2)" id="api-key-nav-label">Not configured</div>
+      </div>
+    </div>
+  </div>
+</nav>
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <button id="mobile-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="page-title" id="topbar-title">Dashboard</div>
+    <div class="api-status">
+      <div class="status-dot" id="status-dot" style="background:var(--yellow)"></div>
+      <span id="status-text">Setup required</span>
+    </div>
+    <button class="topbar-btn" onclick="showPage('settings')">⚙️ Settings</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div style="padding:0">
+      <div class="page-header page-header-row">
+        <div><h1>Welcome to My AI Studio 👋</h1><p>Your personal AI platform — powered by Google Gemini</p></div>
+        <button class="btn btn-primary" onclick="showPage('chat')">Start Chatting →</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">Total Chats</div><div class="stat-value" id="stat-chats">0</div><div class="stat-sub">All time</div></div>
+        <div class="stat-card"><div class="stat-label">Code Generated</div><div class="stat-value" id="stat-code">0</div><div class="stat-sub">Snippets</div></div>
+        <div class="stat-card"><div class="stat-label">Images Created</div><div class="stat-value" id="stat-images">0</div><div class="stat-sub">This session</div></div>
+        <div class="stat-card"><div class="stat-label">Active Model</div><div class="stat-value" style="font-size:14px;margin-top:4px" id="stat-model">Not set</div><div class="stat-sub" id="stat-apikey-status">Configure API key</div></div>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px">Quick Actions</div>
+      <div class="quick-actions">
+        <div class="quick-card" onclick="showPage('chat')"><div class="qc-icon">💬</div><div class="qc-title">New Chat</div><div class="qc-desc">Ask anything</div></div>
+        <div class="quick-card" onclick="showPage('code')"><div class="qc-icon">💻</div><div class="qc-title">Write Code</div><div class="qc-desc">Any language</div></div>
+        <div class="quick-card" onclick="showPage('image')"><div class="qc-icon">🎨</div><div class="qc-title">Generate Image</div><div class="qc-desc">AI art creation</div></div>
+        <div class="quick-card" onclick="showPage('settings')"><div class="qc-icon">🔑</div><div class="qc-title">API Settings</div><div class="qc-desc">Configure keys</div></div>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px">Recent Activity</div>
+      <div id="recent-activity">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;color:var(--text2)">
+          <div style="font-size:32px;margin-bottom:8px">📭</div>
+          <div>No activity yet. Start by chatting or generating code!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT PAGE -->
+  <div class="page" id="page-chat">
+    <div id="chat-container">
+      <div id="chat-settings-bar">
+        <div class="chat-setting-group">
+          <label>Model:</label>
+          <select id="chat-model">
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash ⚡</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+            <option value="gemini-2.0-flash-thinking">Gemini 2.0 Thinking 🧠</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+          </select>
+        </div>
+        <div class="chat-setting-group">
+          <label>Temp:</label>
+          <input type="range" min="0" max="2" step="0.1" value="0.7" id="chat-temp" style="width:80px" oninput="document.getElementById('temp-val').textContent=this.value">
+          <span id="temp-val" style="font-size:12px;color:var(--text2);min-width:24px">0.7</span>
+        </div>
+        <div class="chat-setting-group">
+          <label>System:</label>
+          <input type="text" id="system-prompt" placeholder="You are a helpful AI..." style="width:200px;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px">
+        </div>
+        <button class="btn btn-secondary" onclick="clearChat()" style="padding:5px 12px;font-size:12px">🗑️ Clear</button>
+        <button class="btn btn-secondary" onclick="exportChat()" style="padding:5px 12px;font-size:12px">📤 Export</button>
+      </div>
+      <div id="messages">
+        <div class="msg ai">
+          <div class="msg-avatar">🤖</div>
+          <div>
+            <div class="msg-bubble">Assalam o Alaikum! Main aapka personal AI assistant hoon. Aap mujhse kuch bhi pooch saktay hain — coding, writing, analysis, translation, ya kuch aur! Settings mein apni Gemini API key daalen aur shuru karein. 🚀</div>
+            <div class="msg-time">System</div>
+          </div>
+        </div>
+      </div>
+      <div id="input-area">
+        <div id="input-row">
+          <textarea id="chat-input" placeholder="Type your message here... (Enter to send, Shift+Enter for new line)" rows="1" onkeydown="handleChatKey(event)" oninput="updateCharCount(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+        <div id="input-tools">
+          <button class="input-tool-btn" onclick="insertTemplate('Explain this concept: ')">📚 Explain</button>
+          <button class="input-tool-btn" onclick="insertTemplate('Translate this to Urdu: ')">🌐 Translate</button>
+          <button class="input-tool-btn" onclick="insertTemplate('Write code for: ')">💻 Code</button>
+          <button class="input-tool-btn" onclick="insertTemplate('Summarize: ')">📝 Summarize</button>
+          <button class="input-tool-btn" onclick="insertTemplate('Fix this error: ')">🐛 Debug</button>
+          <span class="char-count" id="char-count">0 chars</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODE PAGE -->
+  <div class="page" id="page-code">
+    <div class="page-header page-header-row">
+      <div><h1>Code Assistant 💻</h1><p>Generate, explain, debug, and convert code in any language</p></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <select id="code-task" style="padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px">
+        <option value="generate">Generate Code</option>
+        <option value="explain">Explain Code</option>
+        <option value="debug">Debug / Fix</option>
+        <option value="optimize">Optimize</option>
+        <option value="convert">Convert Language</option>
+        <option value="document">Add Comments/Docs</option>
+        <option value="test">Write Tests</option>
+      </select>
+      <select id="code-lang" style="padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px">
+        <option>Python</option><option>JavaScript</option><option>PHP</option><option>HTML/CSS</option>
+        <option>Java</option><option>C++</option><option>TypeScript</option><option>Go</option>
+        <option>Rust</option><option>Swift</option><option>Kotlin</option><option>SQL</option>
+        <option>Bash</option><option>C#</option><option>Ruby</option>
+      </select>
+      <button class="btn btn-primary" id="code-run-btn" onclick="runCodeTask()">⚡ Generate</button>
+      <button class="btn btn-secondary" onclick="copyCode()">📋 Copy Output</button>
+      <button class="btn btn-secondary" onclick="clearCode()">🗑️ Clear</button>
+    </div>
+    <div class="code-layout">
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <span class="code-panel-title">📝 Your Input</span>
+          <span style="font-size:11px;color:var(--text2)">Describe what you want or paste code</span>
+        </div>
+        <textarea id="code-input" placeholder="Example:&#10;- 'Create a login form with email and password validation'&#10;- 'Explain this code: [paste code here]'&#10;- 'Fix this error: [paste buggy code]'"></textarea>
+      </div>
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <span class="code-panel-title">🤖 AI Output</span>
+          <span id="code-status" style="font-size:11px;color:var(--text2)">Ready</span>
+        </div>
+        <div id="code-output" style="color:var(--text2)">// AI generated code will appear here...
+
+// Tips:
+// - Be specific about what you want
+// - Mention the programming language
+// - Include any constraints or requirements</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE PAGE -->
+  <div class="page" id="page-image">
+    <div class="page-header page-header-row">
+      <div><h1>Image Generator 🎨</h1><p>Create stunning AI images with detailed prompts</p></div>
+    </div>
+    <div class="image-gen-layout">
+      <div class="image-controls">
+        <div class="control-group">
+          <div class="control-label">Prompt <span>(describe your image)</span></div>
+          <textarea class="prompt-input" id="img-prompt" placeholder="A beautiful mountain landscape at sunset, dramatic clouds, photorealistic, 8K quality..."></textarea>
+        </div>
+        <div class="control-group">
+          <div class="control-label">Negative Prompt <span>(what to avoid)</span></div>
+          <textarea class="prompt-input" id="img-negative" placeholder="blurry, low quality, distorted, ugly..." style="min-height:50px"></textarea>
+        </div>
+        <div class="control-group">
+          <div class="control-label">Style</div>
+          <div class="style-grid">
+            <div class="style-chip selected" onclick="selectStyle(this)">Photorealistic</div>
+            <div class="style-chip" onclick="selectStyle(this)">Digital Art</div>
+            <div class="style-chip" onclick="selectStyle(this)">Oil Painting</div>
+            <div class="style-chip" onclick="selectStyle(this)">Anime</div>
+            <div class="style-chip" onclick="selectStyle(this)">Watercolor</div>
+            <div class="style-chip" onclick="selectStyle(this)">Minimalist</div>
+            <div class="style-chip" onclick="selectStyle(this)">Cinematic</div>
+            <div class="style-chip" onclick="selectStyle(this)">3D Render</div>
+            <div class="style-chip" onclick="selectStyle(this)">Sketch</div>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label">Aspect Ratio</div>
+          <div class="ratio-grid">
+            <div class="ratio-chip selected" onclick="selectRatio(this,'1:1')">1:1<br><span style="font-size:10px;color:var(--text2)">Square</span></div>
+            <div class="ratio-chip" onclick="selectRatio(this,'16:9')">16:9<br><span style="font-size:10px;color:var(--text2)">Wide</span></div>
+            <div class="ratio-chip" onclick="selectRatio(this,'9:16')">9:16<br><span style="font-size:10px;color:var(--text2)">Portrait</span></div>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label">Number of Images</div>
+          <select id="img-count">
+            <option value="1">1 image</option>
+            <option value="2" selected>2 images</option>
+            <option value="4">4 images</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <div class="control-label">Quality Enhancer</div>
+          <select id="img-quality">
+            <option value="">None</option>
+            <option value=", highly detailed">High Detail</option>
+            <option value=", masterpiece, best quality">Masterpiece</option>
+            <option value=", professional photography, award winning">Professional</option>
+          </select>
+        </div>
+        <div class="gen-progress" id="gen-progress"><div class="gen-progress-bar" id="gen-progress-bar"></div></div>
+        <button class="btn btn-primary" id="img-gen-btn" onclick="generateImages()" style="width:100%;padding:12px">🎨 Generate Images</button>
+        <div style="font-size:11px;color:var(--text2);text-align:center">Uses Gemini API — Results may vary</div>
+      </div>
+      <div class="image-output-area" id="image-output">
+        <div class="image-placeholder">
+          <div class="placeholder-icon">🖼️</div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px">No images yet</div>
+          <div style="font-size:13px">Enter a prompt and click Generate to create AI images</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div class="page-header page-header-row">
+      <div><h1>History 📂</h1><p>All your past conversations and generations</p></div>
+      <button class="btn btn-secondary" onclick="clearAllHistory()">🗑️ Clear All</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="page-header"><h1>Settings ⚙️</h1><p>Configure your AI Studio</p></div>
+    <div class="settings-grid">
+      <div class="settings-nav">
+        <div class="settings-nav-item active" onclick="showSettingsPanel('api')">🔑 API Keys</div>
+        <div class="settings-nav-item" onclick="showSettingsPanel('model')">🤖 Models</div>
+        <div class="settings-nav-item" onclick="showSettingsPanel('chat')">💬 Chat</div>
+        <div class="settings-nav-item" onclick="showSettingsPanel('appearance')">🎨 Appearance</div>
+        <div class="settings-nav-item" onclick="showSettingsPanel('advanced')">🔧 Advanced</div>
+        <div class="settings-nav-item" onclick="showSettingsPanel('about')">ℹ️ About</div>
+      </div>
+      <div style="flex:1">
+        <!-- API KEYS -->
+        <div class="settings-panel active" id="panel-api">
+          <div class="settings-card">
+            <div class="settings-card-title">🔑 Google Gemini API Key</div>
+            <div class="settings-card-desc">Get your free API key from <a href="https://aistudio.google.com/api-keys" target="_blank" style="color:var(--accent2)">Google AI Studio</a>. Free tier includes generous usage limits.</div>
+            <input class="api-key-input" type="password" id="gemini-api-key" placeholder="AIza... or AQ.Ab8..." oninput="saveApiKey()">
+            <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+              <button class="btn btn-primary" onclick="testApiKey()" style="padding:7px 16px">Test Connection</button>
+              <button class="btn btn-secondary" onclick="toggleKeyVisibility()" style="padding:7px 16px">👁️ Show/Hide</button>
+              <span id="api-test-result" style="font-size:12px"></span>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-title">📋 How to get API key</div>
+            <div class="settings-card-desc">Step by step guide:</div>
+            <div style="font-size:13px;line-height:1.8;color:var(--text2)">
+              1. Go to <a href="https://aistudio.google.com/api-keys" target="_blank" style="color:var(--accent2)">aistudio.google.com/api-keys</a><br>
+              2. Sign in with your Google account<br>
+              3. Click "Create API Key"<br>
+              4. Select or create a project<br>
+              5. Copy the key and paste it above<br>
+              6. Click "Test Connection" to verify<br><br>
+              <strong style="color:var(--text)">⚠️ Important:</strong> Never share your API key publicly. This key is stored only in your browser's local storage.
+            </div>
+          </div>
+        </div>
+
+        <!-- MODELS -->
+        <div class="settings-panel" id="panel-model">
+          <div class="settings-card">
+            <div class="settings-card-title">🤖 Default AI Model</div>
+            <div class="settings-card-desc">Choose which Gemini model to use by default for chat.</div>
+            <div class="model-cards">
+              <div class="model-card selected" onclick="selectModel(this,'gemini-2.0-flash')">
+                <div class="model-name">Gemini 2.0 Flash</div>
+                <div class="model-desc">Fast, smart, great for daily use</div>
+                <span class="model-badge free">Free Tier</span>
+              </div>
+              <div class="model-card" onclick="selectModel(this,'gemini-2.5-flash')">
+                <div class="model-name">Gemini 2.5 Flash</div>
+                <div class="model-desc">Latest flash model, smarter</div>
+                <span class="model-badge fast">Recommended</span>
+              </div>
+              <div class="model-card" onclick="selectModel(this,'gemini-2.0-flash-thinking')">
+                <div class="model-name">Gemini Thinking</div>
+                <div class="model-desc">Extended thinking for complex tasks</div>
+                <span class="model-badge" style="background:rgba(234,179,8,0.15);color:var(--yellow)">Advanced</span>
+              </div>
+              <div class="model-card" onclick="selectModel(this,'gemini-1.5-pro')">
+                <div class="model-name">Gemini 1.5 Pro</div>
+                <div class="model-desc">High capability, 1M context</div>
+                <span class="model-badge free">Free Tier</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHAT SETTINGS -->
+        <div class="settings-panel" id="panel-chat">
+          <div class="settings-card">
+            <div class="settings-card-title">💬 Chat Preferences</div>
+            <div class="settings-card-desc">Customize your chat experience.</div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Save Chat History</div><div class="settings-row-desc">Store conversations in browser</div></div>
+              <label class="toggle"><input type="checkbox" id="toggle-history" checked onchange="savePref('saveHistory',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Stream Responses</div><div class="settings-row-desc">Show text as it's generated</div></div>
+              <label class="toggle"><input type="checkbox" id="toggle-stream" checked onchange="savePref('stream',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Auto-scroll</div><div class="settings-row-desc">Auto scroll to new messages</div></div>
+              <label class="toggle"><input type="checkbox" id="toggle-autoscroll" checked onchange="savePref('autoscroll',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Send on Enter</div><div class="settings-row-desc">Press Enter to send (Shift+Enter for new line)</div></div>
+              <label class="toggle"><input type="checkbox" id="toggle-enter" checked onchange="savePref('enterToSend',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-title">🎭 Default System Prompt</div>
+            <div class="settings-card-desc">Set a default personality/role for the AI.</div>
+            <select style="width:100%;margin-bottom:10px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px" onchange="setSystemPromptPreset(this.value)">
+              <option value="">Custom...</option>
+              <option value="You are a helpful, knowledgeable AI assistant. Be concise and accurate.">General Assistant</option>
+              <option value="You are an expert programmer. Help with code, debugging, and technical questions. Always include code examples.">Code Expert</option>
+              <option value="You are a creative writing assistant. Help with stories, poems, and creative content.">Creative Writer</option>
+              <option value="You are a patient teacher who explains concepts simply. Use examples and analogies.">Teacher</option>
+              <option value="Aap ek madad gar Urdu aur English mein jawab dene wale AI hain. Urdu mein samjhana prefer karein.">Urdu Assistant</option>
+            </select>
+            <textarea id="default-system-prompt" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-size:13px;min-height:80px;resize:vertical;font-family:inherit" placeholder="Enter default system prompt..." onchange="savePref('systemPrompt',this.value)"></textarea>
+          </div>
+        </div>
+
+        <!-- APPEARANCE -->
+        <div class="settings-panel" id="panel-appearance">
+          <div class="settings-card">
+            <div class="settings-card-title">🎨 Theme & Appearance</div>
+            <div class="settings-card-desc">Customize how the studio looks.</div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Accent Color</div><div class="settings-row-desc">Primary color for buttons and highlights</div></div>
+              <div style="display:flex;gap:8px">
+                <div onclick="setAccent('#7c6df8')" style="width:24px;height:24px;border-radius:50%;background:#7c6df8;cursor:pointer;border:2px solid white"></div>
+                <div onclick="setAccent('#06b6d4')" style="width:24px;height:24px;border-radius:50%;background:#06b6d4;cursor:pointer"></div>
+                <div onclick="setAccent('#22c55e')" style="width:24px;height:24px;border-radius:50%;background:#22c55e;cursor:pointer"></div>
+                <div onclick="setAccent('#f59e0b')" style="width:24px;height:24px;border-radius:50%;background:#f59e0b;cursor:pointer"></div>
+                <div onclick="setAccent('#ef4444')" style="width:24px;height:24px;border-radius:50%;background:#ef4444;cursor:pointer"></div>
+                <div onclick="setAccent('#ec4899')" style="width:24px;height:24px;border-radius:50%;background:#ec4899;cursor:pointer"></div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Font Size</div></div>
+              <select onchange="setFontSize(this.value)">
+                <option value="13px">Small</option>
+                <option value="14px" selected>Medium</option>
+                <option value="16px">Large</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADVANCED -->
+        <div class="settings-panel" id="panel-advanced">
+          <div class="settings-card">
+            <div class="settings-card-title">🔧 Advanced Settings</div>
+            <div class="settings-card-desc">Fine-tune AI behavior.</div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Max Tokens</div><div class="settings-row-desc">Maximum length of AI response</div></div>
+              <select id="max-tokens" onchange="savePref('maxTokens',this.value)">
+                <option value="1024">1K (Short)</option>
+                <option value="2048" selected>2K (Medium)</option>
+                <option value="4096">4K (Long)</option>
+                <option value="8192">8K (Very Long)</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Top P</div><div class="settings-row-desc">Nucleus sampling (0.1–1.0)</div></div>
+              <input type="number" min="0.1" max="1" step="0.1" value="0.95" style="width:70px" id="top-p" onchange="savePref('topP',this.value)">
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-row-label">Safety Level</div><div class="settings-row-desc">Content filtering strictness</div></div>
+              <select id="safety-level" onchange="savePref('safety',this.value)">
+                <option value="default">Default</option>
+                <option value="low">Low (More permissive)</option>
+                <option value="high">High (More strict)</option>
+              </select>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-title">💾 Data Management</div>
+            <div class="settings-card-desc">Manage your stored data.</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-secondary" onclick="exportAllData()">📤 Export All Data</button>
+              <button class="btn btn-secondary" onclick="clearAllHistory()">🗑️ Clear History</button>
+              <button class="btn btn-secondary" onclick="resetSettings()" style="border-color:rgba(239,68,68,0.3);color:var(--red)">⚠️ Reset All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABOUT -->
+        <div class="settings-panel" id="panel-about">
+          <div class="settings-card" style="text-align:center;padding:32px">
+            <div style="font-size:48px;margin-bottom:12px">🤖</div>
+            <div style="font-size:20px;font-weight:700;margin-bottom:4px">My AI Studio</div>
+            <div style="font-size:13px;color:var(--text2);margin-bottom:20px">Version 1.0.0 — Personal AI Platform</div>
+            <div style="font-size:13px;color:var(--text2);line-height:1.8;max-width:400px;margin:0 auto">
+              Built with Google Gemini API.<br>
+              Supports text chat, code generation, and image creation.<br>
+              All data stored locally in your browser.<br><br>
+              <strong style="color:var(--text)">Features:</strong><br>
+              ✅ Multi-model support<br>
+              ✅ Chat history<br>
+              ✅ Code assistant (15+ languages)<br>
+              ✅ Image generation<br>
+              ✅ Export conversations<br>
+              ✅ Customizable settings<br>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ===== STATE =====
+let chatHistory = [];
+let allHistory = JSON.parse(localStorage.getItem('ai_history') || '[]');
+let prefs = JSON.parse(localStorage.getItem('ai_prefs') || '{}');
+let stats = JSON.parse(localStorage.getItem('ai_stats') || '{"chats":0,"code":0,"images":0}');
+let selectedStyle = 'Photorealistic';
+let selectedRatio = '1:1';
+let selectedModel = prefs.defaultModel || 'gemini-2.0-flash';
+let isGenerating = false;
+
+// ===== INIT =====
+window.onload = function() {
+  const key = localStorage.getItem('gemini_api_key');
+  if (key) {
+    document.getElementById('gemini-api-key').value = key;
+    updateApiStatus(true);
+  }
+  loadPrefs();
+  updateStats();
+  renderHistory();
+  updateRecentActivity();
+};
+
+function loadPrefs() {
+  if (prefs.defaultModel) {
+    selectedModel = prefs.defaultModel;
+    document.getElementById('chat-model').value = selectedModel;
+  }
+  if (prefs.systemPrompt) {
+    document.getElementById('system-prompt').value = prefs.systemPrompt;
+    document.getElementById('default-system-prompt').value = prefs.systemPrompt;
+  }
+}
+
+// ===== NAVIGATION =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const titles = {dashboard:'Dashboard',chat:'Text Chat — AI Studio',code:'Code Assistant',image:'Image Generator',history:'Chat History',settings:'Settings'};
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+name+"'")) n.classList.add('active');
+  });
+  if (name === 'history') renderHistory();
+  closeSidebar();
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebar-overlay').classList.toggle('show'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebar-overlay').classList.remove('show'); }
+
+// ===== API KEY =====
+function saveApiKey() {
+  const key = document.getElementById('gemini-api-key').value.trim();
+  localStorage.setItem('gemini_api_key', key);
+  updateApiStatus(!!key);
+}
+
+function updateApiStatus(hasKey) {
+  const dot = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  const navLabel = document.getElementById('api-key-nav-label');
+  if (hasKey) {
+    dot.style.background = 'var(--green)';
+    text.textContent = 'API Connected';
+    navLabel.textContent = 'Key saved';
+    document.getElementById('stat-apikey-status').textContent = '✅ API key set';
+    document.getElementById('stat-model').textContent = document.getElementById('chat-model').value;
+  } else {
+    dot.style.background = 'var(--yellow)';
+    text.textContent = 'No API key';
+    navLabel.textContent = 'Not configured';
+  }
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('gemini-api-key');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+async function testApiKey() {
+  const key = document.getElementById('gemini-api-key').value.trim();
+  const result = document.getElementById('api-test-result');
+  if (!key) { result.textContent = '❌ Enter an API key first'; result.style.color = 'var(--red)'; return; }
+  result.textContent = '⏳ Testing...'; result.style.color = 'var(--text2)';
+  try {
+    const resp = await callGemini('Say "API connection successful!" in one sentence.', [], 'gemini-2.0-flash', key);
+    if (resp) { result.textContent = '✅ Connected!'; result.style.color = 'var(--green)'; updateApiStatus(true); showToast('API key works! ✅', 'success'); }
+    else { result.textContent = '❌ Failed'; result.style.color = 'var(--red)'; }
+  } catch(e) { result.textContent = '❌ Error: ' + e.message; result.style.color = 'var(--red)'; }
+}
+
+// ===== GEMINI API =====
+async function callGemini(prompt, history=[], model='gemini-2.0-flash', apiKey=null) {
+  const key = apiKey || localStorage.getItem('gemini_api_key');
+  if (!key) { showToast('Please add your API key in Settings!', 'error'); return null; }
+  
+  const contents = [];
+  history.forEach(msg => {
+    contents.push({ role: msg.role === 'user' ? 'user' : 'model', parts: [{ text: msg.content }] });
+  });
+  contents.push({ role: 'user', parts: [{ text: prompt }] });
+  
+  const sysPrompt = document.getElementById('system-prompt')?.value || prefs.systemPrompt || '';
+  const body = {
+    contents,
+    generationConfig: {
+      temperature: parseFloat(document.getElementById('chat-temp')?.value || '0.7'),
+      maxOutputTokens: parseInt(prefs.maxTokens || '2048'),
+      topP: parseFloat(prefs.topP || '0.95')
+    }
+  };
+  if (sysPrompt) body.systemInstruction = { parts: [{ text: sysPrompt }] };
+  
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  
+  if (!resp.ok) {
+    const err = await resp.json();
+    throw new Error(err.error?.message || 'API Error ' + resp.status);
+  }
+  const data = await resp.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+}
+
+// ===== CHAT =====
+function handleChatKey(e) {
+  const enterToSend = prefs.enterToSend !== false;
+  if (e.key === 'Enter' && !e.shiftKey && enterToSend) { e.preventDefault(); sendMessage(); }
+}
+
+function updateCharCount(el) {
+  document.getElementById('char-count').textContent = el.value.length + ' chars';
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+function insertTemplate(text) {
+  const input = document.getElementById('chat-input');
+  input.value = text;
+  input.focus();
+  updateCharCount(input);
+}
+
+async function sendMessage() {
+  if (isGenerating) return;
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  
+  input.value = '';
+  updateCharCount(input);
+  input.style.height = '48px';
+  
+  appendMessage('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+  
+  isGenerating = true;
+  document.getElementById('send-btn').disabled = true;
+  
+  const typingEl = appendTyping();
+  const model = document.getElementById('chat-model').value;
+  
+  try {
+    const response = await callGemini(msg, chatHistory.slice(0,-1), model);
+    typingEl.remove();
+    if (response) {
+      appendMessage('ai', response);
+      chatHistory.push({ role: 'ai', content: response });
+      saveToHistory('chat', msg, response, model);
+      stats.chats++;
+      localStorage.setItem('ai_stats', JSON.stringify(stats));
+      updateStats();
+      updateRecentActivity();
+    }
+  } catch(e) {
+    typingEl.remove();
+    appendMessage('ai', '❌ Error: ' + e.message + '\n\nMake sure your API key is correct in Settings.');
+  }
+  
+  isGenerating = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+function appendMessage(role, content) {
+  const msgs = document.getElementById('messages');
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const avatar = role === 'user' ? 'U' : '🤖';
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${escapeHtml(content)}</div>
+      <div class="msg-time">${time}</div>
+      ${role==='ai' ? `<div class="msg-actions">
+        <button class="msg-action-btn" onclick="copyText('${encodeURIComponent(content)}')">📋 Copy</button>
+        <button class="msg-action-btn" onclick="speakText(this,'${encodeURIComponent(content)}')">🔊 Read</button>
+      </div>` : ''}
+    </div>`;
+  msgs.appendChild(div);
+  if (prefs.autoscroll !== false) msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div><div class="msg-bubble"><div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+}
+
+function clearChat() {
+  if (!confirm('Clear this conversation?')) return;
+  chatHistory = [];
+  document.getElementById('messages').innerHTML = '';
+}
+
+function copyText(encoded) {
+  navigator.clipboard.writeText(decodeURIComponent(encoded));
+  showToast('Copied!', 'success');
+}
+
+function speakText(btn, encoded) {
+  const text = decodeURIComponent(encoded);
+  if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); btn.textContent = '🔊 Read'; return; }
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.onend = () => btn.textContent = '🔊 Read';
+  window.speechSynthesis.speak(utt);
+  btn.textContent = '⏹️ Stop';
+}
+
+function exportChat() {
+  const text = chatHistory.map(m => `[${m.role.toUpperCase()}]\n${m.content}`).join('\n\n---\n\n');
+  const blob = new Blob([text], {type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'chat-export-' + Date.now() + '.txt'; a.click();
+  showToast('Chat exported!', 'success');
+}
+
+// ===== CODE =====
+async function runCodeTask() {
+  if (isGenerating) return;
+  const inputText = document.getElementById('code-input').value.trim();
+  if (!inputText) { showToast('Please enter your request!', 'error'); return; }
+  
+  const task = document.getElementById('code-task').value;
+  const lang = document.getElementById('code-lang').value;
+  const btn = document.getElementById('code-run-btn');
+  
+  const prompts = {
+    generate: `Generate ${lang} code for: ${inputText}\n\nProvide clean, well-commented, production-ready code.`,
+    explain: `Explain this ${lang} code in detail:\n\n${inputText}\n\nExplain line by line what it does.`,
+    debug: `Debug and fix this ${lang} code:\n\n${inputText}\n\nFind all bugs, explain them, and provide fixed code.`,
+    optimize: `Optimize this ${lang} code for better performance:\n\n${inputText}`,
+    convert: `Convert this code to ${lang}:\n\n${inputText}\n\nMaintain the same logic and add comments.`,
+    document: `Add comprehensive comments and documentation to this ${lang} code:\n\n${inputText}`,
+    test: `Write unit tests for this ${lang} code:\n\n${inputText}`
+  };
+  
+  isGenerating = true;
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating...';
+  document.getElementById('code-status').textContent = '🔄 Generating...';
+  document.getElementById('code-output').textContent = '// Generating...\n// Please wait...';
+  
+  try {
+    const model = document.getElementById('chat-model').value;
+    const response = await callGemini(prompts[task] || prompts.generate, [], model);
+    if (response) {
+      document.getElementById('code-output').textContent = response;
+      document.getElementById('code-status').textContent = '✅ Done';
+      stats.code++;
+      localStorage.setItem('ai_stats', JSON.stringify(stats));
+      updateStats();
+      saveToHistory('code', inputText, response, model);
+      updateRecentActivity();
+    }
+  } catch(e) {
+    document.getElementById('code-output').textContent = '// Error: ' + e.message;
+    document.getElementById('code-status').textContent = '❌ Error';
+  }
+  
+  isGenerating = false;
+  btn.disabled = false;
+  btn.textContent = '⚡ Generate';
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(document.getElementById('code-output').textContent);
+  showToast('Code copied!', 'success');
+}
+
+function clearCode() {
+  document.getElementById('code-input').value = '';
+  document.getElementById('code-output').textContent = '// Output cleared. Enter new request above.';
+}
+
+// ===== IMAGE GENERATION =====
+async function generateImages() {
+  if (isGenerating) return;
+  const prompt = document.getElementById('img-prompt').value.trim();
+  if (!prompt) { showToast('Please enter an image prompt!', 'error'); return; }
+  
+  const quality = document.getElementById('img-quality').value;
+  const negative = document.getElementById('img-negative').value.trim();
+  const count = parseInt(document.getElementById('img-count').value);
+  
+  let fullPrompt = `${prompt}, style: ${selectedStyle}${quality}`;
+  if (negative) fullPrompt += `. Avoid: ${negative}`;
+  fullPrompt += `. Aspect ratio: ${selectedRatio}. Create a highly detailed, professional quality image.`;
+  
+  isGenerating = true;
+  const btn = document.getElementById('img-gen-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating...';
+  
+  const progress = document.getElementById('gen-progress');
+  const bar = document.getElementById('gen-progress-bar');
+  progress.style.display = 'block';
+  
+  const output = document.getElementById('image-output');
+  output.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'generated-image-grid';
+  
+  for (let i = 0; i < count; i++) {
+    const skeleton = document.createElement('div');
+    skeleton.className = 'img-skeleton';
+    grid.appendChild(skeleton);
+  }
+  output.appendChild(grid);
+  
+  let progress_val = 0;
+  const progressInterval = setInterval(() => {
+    progress_val = Math.min(progress_val + 5, 90);
+    bar.style.width = progress_val + '%';
+  }, 300);
+  
+  try {
+    const key = localStorage.getItem('gemini_api_key');
+    if (!key) { showToast('Please add your API key in Settings!', 'error'); throw new Error('No API key'); }
+    
+    const imageModel = 'gemini-2.0-flash-preview-image-generation';
+    const results = [];
+    
+    for (let i = 0; i < count; i++) {
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${imageModel}:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+            generationConfig: { responseModalities: ['IMAGE', 'TEXT'], responseSchema: null }
+          })
+        });
+        const data = await resp.json();
+        const imgPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (imgPart) results.push({ type: 'base64', data: imgPart.inlineData.data, mime: imgPart.inlineData.mimeType });
+        else results.push({ type: 'placeholder', prompt: fullPrompt });
+      } catch(e) {
+        results.push({ type: 'placeholder', prompt: fullPrompt });
+      }
+    }
+    
+    clearInterval(progressInterval);
+    bar.style.width = '100%';
+    
+    grid.innerHTML = '';
+    results.forEach((result, idx) => {
+      const card = document.createElement('div');
+      card.className = 'generated-image-card';
+      
+      if (result.type === 'base64') {
+        const imgSrc = `data:${result.mime};base64,${result.data}`;
+        card.innerHTML = `<img src="${imgSrc}" alt="Generated image ${idx+1}">
+          <div class="image-card-overlay">
+            <button class="img-action-btn" onclick="downloadImage('${imgSrc}',${idx})">💾</button>
+            <button class="img-action-btn" onclick="viewFullImage('${imgSrc}')">🔍</button>
+          </div>`;
+      } else {
+        card.style.background = 'var(--bg3)';
+        card.style.display = 'flex';
+        card.style.alignItems = 'center';
+        card.style.justifyContent = 'center';
+        card.style.flexDirection = 'column';
+        card.style.gap = '8px';
+        card.style.padding = '20px';
+        card.style.textAlign = 'center';
+        card.innerHTML = `<div style="font-size:32px">🖼️</div>
+          <div style="font-size:12px;color:var(--text2)">Image generation requires Gemini image model access</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">Prompt: ${prompt.substring(0,60)}...</div>`;
+      }
+      grid.appendChild(card);
+    });
+    
+    stats.images += count;
+    localStorage.setItem('ai_stats', JSON.stringify(stats));
+    updateStats();
+    saveToHistory('image', prompt, `Generated ${count} image(s) with style: ${selectedStyle}`, 'image-gen');
+    updateRecentActivity();
+    showToast(`${count} image(s) generated! 🎨`, 'success');
+    
+  } catch(e) {
+    clearInterval(progressInterval);
+    output.innerHTML = `<div class="image-placeholder"><div style="font-size:32px">❌</div><div>Error: ${e.message}</div></div>`;
+  }
+  
+  setTimeout(() => { progress.style.display = 'none'; bar.style.width = '0%'; }, 1000);
+  isGenerating = false;
+  btn.disabled = false;
+  btn.textContent = '🎨 Generate Images';
+}
+
+function selectStyle(el) { document.querySelectorAll('.style-chip').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); selectedStyle = el.textContent; }
+function selectRatio(el, ratio) { document.querySelectorAll('.ratio-chip').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); selectedRatio = ratio; }
+
+function downloadImage(src, idx) {
+  const a = document.createElement('a'); a.href = src;
+  a.download = 'ai-image-' + Date.now() + '-' + idx + '.png'; a.click();
+}
+
+function viewFullImage(src) {
+  const win = window.open('', '_blank');
+  win.document.write(`<html><body style="margin:0;background:#000"><img src="${src}" style="max-width:100%;display:block;margin:auto"></body></html>`);
+}
+
+// ===== HISTORY =====
+function saveToHistory(type, input, output, model) {
+  if (prefs.saveHistory === false) return;
+  const item = { id: Date.now(), type, input: input.substring(0,200), output: output.substring(0,500), model, date: new Date().toISOString() };
+  allHistory.unshift(item);
+  if (allHistory.length > 100) allHistory = allHistory.slice(0, 100);
+  localStorage.setItem('ai_history', JSON.stringify(allHistory));
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!allHistory.length) {
+    list.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;color:var(--text2)"><div style="font-size:32px;margin-bottom:8px">📭</div><div>No history yet. Start chatting!</div></div>`;
+    return;
+  }
+  const icons = { chat: '💬', code: '💻', image: '🎨' };
+  list.innerHTML = allHistory.map((item,i) => `
+    <div class="history-card">
+      <div class="history-icon">${icons[item.type] || '📄'}</div>
+      <div class="history-info">
+        <div class="history-title">${escapeHtml(item.input)}</div>
+        <div class="history-preview">${escapeHtml(item.output)}</div>
+        <div class="history-meta"><span>${item.type.toUpperCase()}</span><span>${item.model}</span><span>${new Date(item.date).toLocaleDateString()}</span></div>
+      </div>
+      <button class="history-delete" onclick="deleteHistory(${i});event.stopPropagation()">🗑️</button>
+    </div>`).join('');
+}
+
+function deleteHistory(i) { allHistory.splice(i,1); localStorage.setItem('ai_history', JSON.stringify(allHistory)); renderHistory(); }
+function clearAllHistory() { if (!confirm('Clear all history?')) return; allHistory = []; localStorage.setItem('ai_history', JSON.stringify(allHistory)); renderHistory(); showToast('History cleared', 'success'); }
+
+function updateRecentActivity() {
+  const el = document.getElementById('recent-activity');
+  if (!allHistory.length) return;
+  const icons = { chat: '💬', code: '💻', image: '🎨' };
+  const recent = allHistory.slice(0,5);
+  el.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">${recent.map(item => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)">
+      <div style="font-size:18px">${icons[item.type]||'📄'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(item.input)}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">${item.type} • ${new Date(item.date).toLocaleDateString()}</div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+// ===== SETTINGS =====
+function showSettingsPanel(name) {
+  document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.settings-nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function savePref(key, val) { prefs[key] = val; localStorage.setItem('ai_prefs', JSON.stringify(prefs)); }
+function selectModel(el, model) {
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedModel = model;
+  document.getElementById('chat-model').value = model;
+  savePref('defaultModel', model);
+  document.getElementById('stat-model').textContent = model;
+  showToast('Model set to: ' + model, 'success');
+}
+
+function setSystemPromptPreset(val) { if (val) { document.getElementById('default-system-prompt').value = val; document.getElementById('system-prompt').value = val; savePref('systemPrompt', val); } }
+function setAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  const r = parseInt(color.slice(1,3),16), g = parseInt(color.slice(3,5),16), b = parseInt(color.slice(5,7),16);
+  document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.15)`);
+  savePref('accent', color);
+}
+function setFontSize(size) { document.body.style.fontSize = size; savePref('fontSize', size); }
+
+function exportAllData() {
+  const data = { history: allHistory, prefs, stats, exported: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'ai-studio-data-' + Date.now() + '.json'; a.click();
+  showToast('Data exported!', 'success');
+}
+
+function resetSettings() {
+  if (!confirm('Reset ALL settings and data? This cannot be undone!')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// ===== STATS =====
+function updateStats() {
+  document.getElementById('stat-chats').textContent = stats.chats;
+  document.getElementById('stat-code').textContent = stats.code;
+  document.getElementById('stat-images').textContent = stats.images;
+}
+
+// ===== TOAST =====
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✅ ':'type'==='error'?'❌ ':'')+msg;
+  t.className = type; t.style.display = 'flex';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+</script>
+</body>
+</html>
